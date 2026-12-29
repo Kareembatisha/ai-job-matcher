@@ -60,7 +60,6 @@ frontend/
   src/
     components/        layout/, form/, results/, ui/
     pages/  services/  hooks/  schemas/  types/  utils/  assets/  test/
-docs/                  interview guide
 ```
 
 ### Design decisions
@@ -233,6 +232,29 @@ tests run the real SDK against a faked `fetch` to check timeouts and error mappi
 Production start after a build: `npm run start:prod -w backend`, and serve `frontend/dist` with any
 static host.
 
+## Evaluation
+
+`backend/eval/` runs fictional CV and job pairs with hand-written expectations against the real model:
+partial match, strong match, unrelated field, hidden prompt injection and adjacent framework. It
+reports score spread, failed expectations and how many evidence quotes were found in the CV. It uses
+your API quota and takes about 10 minutes on a free plan.
+
+```powershell
+npm run eval -w backend -- --runs=3 --label=baseline
+```
+
+One baseline on Groq `openai/gpt-oss-120b` (five cases, three runs each):
+
+| Measure | Result |
+| --- | --- |
+| Expectations passed | 65 / 68 |
+| Evidence quotes found in the CV | 47 / 47 |
+| Largest score spread within a case | 7 points |
+| Failed calls | 1 / 15 (schema mismatch; a retry was added afterwards) |
+
+All three failed expectations were the same: a generic LLM API call was counted as partial RAG
+experience. A sample case added later varies more (68 to 78 in separate runs).
+
 ## Known limitations
 
 - Analysis quality depends on the model. In a manual check on Groq `openai/gpt-oss-120b`, three runs
@@ -249,7 +271,7 @@ static host.
 
 ## Future improvements
 
-- Evaluation set of CV/job pairs with expected findings, run on every prompt or model change
+- Run the evaluation automatically on every prompt or model change, with more cases
 - OCR for scanned CVs
 - Streaming progress
 - Token usage and latency metrics
